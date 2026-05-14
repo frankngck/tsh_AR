@@ -1,5 +1,4 @@
 import { useEffect, useState, useCallback } from 'react';
-import Navbar from '../components/Navbar';
 import api from '../api';
 
 const METHODS = [
@@ -111,7 +110,6 @@ export default function PaymentHistory() {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      <Navbar />
       <div style={styles.container}>
         <h2 style={styles.title}>Payment History</h2>
 

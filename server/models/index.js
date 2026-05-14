@@ -17,6 +17,8 @@ const Customer    = require('./Customer')(sequelize);
 const Invoice     = require('./Invoice')(sequelize);
 const InvoiceItem = require('./InvoiceItem')(sequelize);
 const Payment     = require('./Payment')(sequelize);
+const CreditNote  = require('./CreditNote')(sequelize);
+const DebitNote   = require('./DebitNote')(sequelize);
 
 // Associations
 Customer.hasMany(Invoice,     { foreignKey: 'customerId', onDelete: 'RESTRICT' });
@@ -28,4 +30,14 @@ InvoiceItem.belongsTo(Invoice,{ foreignKey: 'invoiceId' });
 Invoice.hasMany(Payment,      { foreignKey: 'invoiceId', onDelete: 'RESTRICT' });
 Payment.belongsTo(Invoice,    { foreignKey: 'invoiceId' });
 
-module.exports = { sequelize, User, Customer, Invoice, InvoiceItem, Payment };
+CreditNote.belongsTo(Customer, { foreignKey: 'customerId' });
+Customer.hasMany(CreditNote,   { foreignKey: 'customerId' });
+CreditNote.belongsTo(Invoice,  { foreignKey: 'invoiceId' });
+Invoice.hasMany(CreditNote,    { foreignKey: 'invoiceId' });
+
+DebitNote.belongsTo(Customer, { foreignKey: 'customerId' });
+Customer.hasMany(DebitNote,   { foreignKey: 'customerId' });
+DebitNote.belongsTo(Invoice,  { foreignKey: 'invoiceId' });
+Invoice.hasMany(DebitNote,    { foreignKey: 'invoiceId' });
+
+module.exports = { sequelize, User, Customer, Invoice, InvoiceItem, Payment, CreditNote, DebitNote };

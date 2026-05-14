@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
 import api from '../api';
 
 const STATUS_BADGE = {
@@ -31,7 +30,6 @@ export default function Dashboard() {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      <Navbar />
 
       <div style={styles.container}>
         <h2 style={styles.pageTitle}>Dashboard</h2>

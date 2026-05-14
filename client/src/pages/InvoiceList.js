@@ -1,6 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Navbar from '../components/Navbar';
 import api from '../api';
 
 const STATUS_TABS = [
@@ -84,7 +83,6 @@ export default function InvoiceList() {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      <Navbar />
       <div style={styles.container}>
 
         <div style={styles.headerRow}>

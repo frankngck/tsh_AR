@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
 import api from '../api';
 
 const STATUS_BADGE = {
@@ -40,14 +39,12 @@ export default function InvoiceDetail() {
 
   if (loading) return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      <Navbar />
       <div style={{ textAlign: 'center', marginTop: '4rem', color: '#6b7280' }}>Loading…</div>
     </div>
   );
 
   if (error || !inv) return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      <Navbar />
       <div style={{ textAlign: 'center', marginTop: '4rem', color: '#dc2626' }}>{error || 'Invoice not found'}</div>
     </div>
   );
@@ -59,7 +56,6 @@ export default function InvoiceDetail() {
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      <Navbar />
       <div style={styles.container} id="invoice-print-area">
 
         {/* Top bar */}

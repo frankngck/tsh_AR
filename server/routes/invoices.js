@@ -43,10 +43,13 @@ function validateInvoice({ customerId, invoiceDate, dueDate, items }) {
 // ── GET list ─────────────────────────────────────────────────────────────────
 
 router.get('/', async (req, res) => {
-  const page   = Math.max(1, parseInt(req.query.page)  || 1);
-  const limit  = Math.max(1, parseInt(req.query.limit) || 10);
-  const status = req.query.status || '';
-  const where  = status ? { status } : {};
+  const page       = Math.max(1, parseInt(req.query.page)  || 1);
+  const limit      = Math.max(1, parseInt(req.query.limit) || 10);
+  const status     = req.query.status     || '';
+  const customerId = req.query.customerId || '';
+  const where      = {};
+  if (status)     where.status     = status;
+  if (customerId) where.customerId = parseInt(customerId);
 
   try {
     const { count, rows } = await Invoice.findAndCountAll({

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
 import api from '../api';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,14 +71,12 @@ export default function CustomerForm() {
 
   if (loading) return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      <Navbar />
       <div style={{ textAlign: 'center', marginTop: '4rem', color: '#6b7280' }}>Loading…</div>
     </div>
   );
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
-      <Navbar />
       <div style={styles.container}>
         <div style={styles.card}>
           <h2 style={styles.title}>{isEdit ? 'Edit Customer' : 'Add Customer'}</h2>
