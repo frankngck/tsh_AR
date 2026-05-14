@@ -1,7 +1,9 @@
-const express = require('express');
-const { Op, fn, col, literal } = require('sequelize');
-const { Invoice, Payment, Customer, InvoiceItem } = require('../models');
-const auth = require('../middleware/auth');
+const express   = require('express');
+const Anthropic  = require('@anthropic-ai/sdk');
+const { Op, fn, col } = require('sequelize');
+const { Invoice, Payment, Customer } = require('../models');
+const auth       = require('../middleware/auth');
+const { getOutstanding, getCustomers } = require('../lib/arQueries');
 
 const router = express.Router();
 
@@ -95,6 +97,105 @@ router.get('/summary', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+// GET /api/dashboard/insights
+router.get('/insights', auth, async (req, res) => {
+  try {
+    const now            = new Date();
+    const startThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const endLastMonth   = new Date(now.getFullYear(), now.getMonth(), 0);
+
+    const [overdueRow, thisMonthRow, lastMonthRow, outstanding, customers] = await Promise.all([
+      Invoice.findOne({
+        attributes: [
+          [fn('SUM', col('total')), 'total'],
+          [fn('COUNT', col('id')), 'cnt'],
+        ],
+        where: { status: 'OVERDUE' },
+        raw: true,
+      }),
+      Payment.findOne({
+        attributes: [[fn('SUM', col('amount')), 'sum']],
+        where: { paymentDate: { [Op.gte]: startThisMonth } },
+        raw: true,
+      }),
+      Payment.findOne({
+        attributes: [[fn('SUM', col('amount')), 'sum']],
+        where: { paymentDate: { [Op.between]: [startLastMonth, endLastMonth] } },
+        raw: true,
+      }),
+      getOutstanding(),
+      getCustomers(),
+    ]);
+
+    const overdueTotal = parseFloat(overdueRow?.total || 0);
+    const overdueCount = parseInt(overdueRow?.cnt  || 0);
+    const thisMonth    = parseFloat(thisMonthRow?.sum || 0);
+    const lastMonth    = parseFloat(lastMonthRow?.sum || 0);
+    const collectionTrend = lastMonth > 0
+      ? `${((thisMonth - lastMonth) / lastMonth * 100).toFixed(1)}% vs last month`
+      : 'No prior month data available';
+
+    const nearLimit = customers.filter(c => {
+      const u = parseFloat(c.creditLimitUtilisation);
+      return !isNaN(u) && u >= 70;
+    });
+
+    const payload = {
+      overdue: { totalSGD: overdueTotal.toFixed(2), invoiceCount: overdueCount },
+      collection: {
+        thisMonthSGD: thisMonth.toFixed(2),
+        lastMonthSGD: lastMonth.toFixed(2),
+        trend: collectionTrend,
+      },
+      topOutstandingCustomers: outstanding.slice(0, 5).map(c => ({
+        name: c.companyName,
+        outstandingSGD: c.totalOutstanding,
+      })),
+      creditRiskCustomers: nearLimit.map(c => ({
+        name: c.companyName,
+        utilisation: c.creditLimitUtilisation,
+        creditLimitSGD: c.creditLimit,
+      })),
+    };
+
+    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const response = await client.messages.create({
+      model:      'claude-sonnet-4-5',
+      max_tokens: 512,
+      messages: [{
+        role: 'user',
+        content: `Based on this AR data, provide 3 short actionable insights.
+Use emojis: ⚠️ for risks, ✅ for positive, ℹ️ for neutral.
+Each insight should be 1-2 sentences max.
+Focus on: 1. Overdue risks, 2. Collection performance, 3. Credit limit warnings.
+
+AR Data: ${JSON.stringify(payload)}
+
+Respond with ONLY a JSON array of exactly 3 strings, no markdown, no extra text:
+["insight 1", "insight 2", "insight 3"]`,
+      }],
+    });
+
+    const text = response.content[0]?.text || '[]';
+    let insights;
+    try {
+      const match = text.match(/\[[\s\S]*\]/);
+      insights = match ? JSON.parse(match[0]) : [];
+    } catch {
+      insights = [];
+    }
+
+    while (insights.length < 3) insights.push('ℹ️ Insufficient data for this insight.');
+    insights = insights.slice(0, 3);
+
+    res.json({ success: true, data: { insights } });
+  } catch (err) {
+    console.error('[Dashboard Insights]', err.message);
+    res.status(500).json({ success: false, message: err.message || 'Failed to generate insights' });
   }
 });
 
